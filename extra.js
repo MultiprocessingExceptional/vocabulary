@@ -3,7 +3,8 @@ const I={w:'<path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0 0 4h13"/>',s:'<path
 const svg=k=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${I[k]}</svg>`;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
 const page=el('div','xp'),nav=el('nav','xn');document.body.append(page,nav);
-let D,tab='w',sec=null;
+let D,ID,tab='w',sec=null;
+I.i='<path d="M4 5h16v11H9l-5 4zM9 9v3M14 9v3"/>';
 I.t='<path d="M4 10c2-3 5-4 8-2 3-2 6-1 8 2-2 6-5 9-8 9s-6-3-8-9zM4 10h16M12 13v4"/>';
 const G=[];window.TW.split('\n').forEach(l=>{if(l.includes('|')){const [n,tip]=l.split('|');G.push({n,tip,a:[]})}else G[G.length-1].a.push(l)});
 const day=()=>{const d=new Date();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
@@ -14,12 +15,22 @@ function twisters(){page.append(el('h1','','Tongue Twisters'));
   G.forEach(x=>{const det=el('details'),sm=el('summary','',x.n+' ('+x.a.length+')');det.append(sm,el('p','',x.tip),...x.a.map(twist));page.append(det)})}
 const say=t=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=.9;speechSynthesis.speak(u)};
 function card(title,lines,speech){const c=el('div','xc'),h=el('div','xh');h.append(el('b','',title));const b=el('button','xs','🔊');b.setAttribute('aria-label','Pronounce '+title);b.onclick=()=>say(speech||title);h.append(b);c.append(h);lines.filter(Boolean).forEach(l=>c.append(el('p','',l)));return c}
+function idioms(){
+  const q=el('input','xi'),count=el('p'),list=el('div'),more=el('button','xr','Show more');q.placeholder='Search idioms and meanings';
+  page.append(el('h1','','Idioms & Phrases'),q,count,list,more);
+  if(!ID){count.textContent='Loading...';more.hidden=true;return}
+  let res=[],n=0;
+  const add=()=>{res.slice(n,n+=60).forEach(([w,m])=>list.append(card(w,[m])));more.hidden=n>=res.length};
+  const fill=()=>{const f=q.value.trim().toLowerCase();res=ID.filter(r=>r.join(' ').toLowerCase().includes(f));n=0;list.replaceChildren();count.textContent=res.length?res.length+' idioms':'No match.';add()};
+  q.oninput=fill;more.onclick=add;fill();
+}
 function draw(){
   page.style.display=tab==='w'?'none':'block';
   [...nav.children].forEach(b=>b.classList.toggle('on',b.dataset.k===tab));
   if(tab==='w')return;
   page.replaceChildren();page.scrollTop=0;
   if(tab==='t'){twisters();return}
+  if(tab==='i'){idioms();return}
   if(!D){page.append(el('p','','Loading...'));return}
   const head=el('div','xt');
   if(sec!==null){const b=el('button','xs','‹');b.setAttribute('aria-label','Back');b.onclick=()=>{sec=null;draw()};head.append(b)}
@@ -33,8 +44,9 @@ function draw(){
     if(!list.children.length)list.append(el('p','','No match.'))};
   q.oninput=fill;fill();
 }
-for(const [k,n] of [['w','Word Power'],['s','Spoken English'],['n','World Nations'],['t','Twisters']]){const b=el('button');b.dataset.k=k;b.innerHTML=svg(k);b.append(el('span','',n));b.onclick=()=>{tab=k;sec=null;draw()};nav.append(b)}
+for(const [k,n] of [['w','Word Power'],['i','Idioms'],['s','Spoken English'],['n','World Nations'],['t','Twisters']]){const b=el('button');b.dataset.k=k;b.innerHTML=svg(k);b.append(el('span','',n));b.onclick=()=>{tab=k;sec=null;draw()};nav.append(b)}
 draw();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='t')draw()});
-fetch('./extra.json').then(r=>r.json()).then(j=>{D=j;draw()});
+fetch('./idioms.json').then(r=>r.json()).then(j=>{ID=j;if(tab==='i')draw()});
+fetch('./extra.json').then(r=>r.json()).then(j=>{D=j;if(tab==='s'||tab==='n')draw()});
 })();
